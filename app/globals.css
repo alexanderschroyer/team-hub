@@ -1,26 +1,173 @@
 @import "tailwindcss";
 
+/* Dark navy chrome + Carolina blue accent; white cards keep dark zinc text. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --navy-950: #0a1628;
+  --navy-900: #0f2137;
+  --navy-800: #152a45;
+  --navy-700: #1e3a5f;
+  --carolina: #4b9cd3;
+  --carolina-dark: #3a8ab8;
+  --background: var(--navy-950);
+  --foreground: #e4e4e7;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @theme inline {
+  --color-navy-950: var(--navy-950);
+  --color-navy-900: var(--navy-900);
+  --color-navy-800: var(--navy-800);
+  --color-navy-700: var(--navy-700);
+  --color-carolina: var(--carolina);
+  --color-carolina-dark: var(--carolina-dark);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  min-height: 100%;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/*
+ * Root uses color-scheme: dark for the navy shell. White panels must opt back into light
+ * scheme or native inputs, placeholders, and unstyled headings inherit light text.
+ */
+.surface-light {
+  color-scheme: light;
+  color: #18181b;
+}
+
+/* Headings on light cards: avoid inheriting dark-scheme / zinc quirks that read as low-contrast brown on navy. */
+.surface-light h1,
+.surface-light h2,
+.surface-light h3 {
+  color: #0a0a0a;
+}
+
+/*
+ * Team hub upload only: hide native file UI (manage/settings forms keep visible file inputs).
+ * Programmatic input.click() from “Browse files” still works.
+ */
+.team-hub-file-input[type="file"] {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  margin: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.surface-light input,
+.surface-light textarea,
+.surface-light select {
+  color: #18181b;
+  background-color: #fff;
+}
+
+.surface-light input::placeholder,
+.surface-light textarea::placeholder {
+  color: #71717a;
+}
+
+/*
+ * Under color-scheme: light, WebKit/Blink often paint the system button face on top of
+ * background utilities, so e.g. bg-carolina + text-white reads as white-on-white.
+ * appearance: none on all buttons in .surface-light (not only submit) fixes Browse/Send/etc.
+ */
+.surface-light button {
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.surface-light button:disabled {
+  cursor: not-allowed;
+}
+
+@layer components {
+  /* Primary CTA — use on white cards; add .btn-on-dark in navy header for focus ring */
+  .btn-primary {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-carolina-dark bg-carolina px-4 py-2 text-sm font-semibold text-white shadow-md transition-[color,transform,box-shadow] duration-150 hover:bg-carolina-dark hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed;
+    --tw-ring-offset-color: #fff;
+  }
+
+  /* On light cards, disabled primary reads as “not ready yet,” not a broken Carolina button. */
+  .btn-primary:disabled:not(.btn-on-dark):not([data-busy="true"]) {
+    @apply border-zinc-300 bg-zinc-100 text-zinc-500 shadow-sm;
+  }
+
+  .btn-primary:disabled:not(.btn-on-dark)[data-busy="true"] {
+    @apply border-carolina-dark bg-carolina text-white opacity-90;
+  }
+
+  .btn-primary.btn-on-dark {
+    --tw-ring-offset-color: var(--navy-900);
+  }
+
+  .btn-primary.btn-on-dark:disabled {
+    @apply opacity-50;
+  }
+
+  /* Secondary / outline on navy page background */
+  .btn-outline-dark {
+    @apply inline-flex items-center justify-center rounded-lg border border-white/20 bg-transparent px-4 py-2 text-sm font-medium text-zinc-200 shadow-sm transition-[color,transform,box-shadow] duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: var(--navy-950);
+  }
+
+  .btn-outline-carolina-dark {
+    @apply inline-flex items-center justify-center rounded-lg border border-carolina bg-transparent px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-[color,transform,box-shadow] duration-150 hover:bg-carolina/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: var(--navy-950);
+  }
+
+  .btn-secondary {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg border-2 border-zinc-400 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 shadow-md transition-[color,transform,box-shadow] duration-150 hover:border-zinc-500 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    --tw-ring-offset-color: #fff;
+  }
+
+  .btn-ghost {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-transparent px-2 py-1 text-xs font-medium text-carolina transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: #fff;
+  }
+
+  .btn-header-ghost {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-white/20 bg-transparent px-2.5 py-1.5 text-sm font-medium text-zinc-300 shadow-sm transition-[color,transform,box-shadow] duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: var(--navy-900);
+  }
+
+  .btn-sm-success {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 shadow-sm transition-[color,transform] hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: #fff;
+  }
+
+  .btn-sm-emerald-solid {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-emerald-700 bg-emerald-600 px-3 py-1 text-xs font-medium text-white shadow-sm transition-[color,transform] hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: #fff;
+  }
+
+  .btn-sm-neutral {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 shadow-sm transition-[color,transform] hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: #fff;
+  }
+
+  .btn-sm-danger {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 shadow-sm transition-[color,transform] hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 active:scale-[0.98];
+    --tw-ring-offset-color: #fff;
+  }
+
 }
