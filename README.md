@@ -1,34 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# S Ball — team site
 
-## Getting Started
+Next.js app for a travel softball team: public roster and schedule, authenticated stats and Team hub (gallery + chat), and staff tools backed by Supabase.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Environment** — Copy [`.env.local.example`](.env.local.example) to `.env.local` and fill in Supabase and optional notification keys.
+2. **Database** — Follow [SETUP.md](SETUP.md) for migrations, auth URLs, and storage.
+3. **Run locally** — `npm install` then `npm run dev` and open [http://localhost:3000](http://localhost:3000).
 
 ## Deploy
 
-See [DEPLOY.md](DEPLOY.md) for Supabase production setup, Vercel, and environment variables. General Next.js deployment: [Vercel](https://vercel.com/new) and [Next.js docs](https://nextjs.org/docs/app/building-your-application/deploying).
+See [DEPLOY.md](DEPLOY.md) for production Supabase, Vercel, and post-deploy checks.
+
+## Scripts
+
+| Command            | Description                |
+|--------------------|----------------------------|
+| `npm run dev`      | Development server         |
+| `npm run build`    | Production build           |
+| `npm run lint`     | ESLint                     |
+| `npm run typecheck`| TypeScript (`tsc --noEmit`)|
+| `npm run test`     | Vitest                     |
+| `npm run format`   | Prettier (write)           |
+| `npm run format:check` | Prettier (check only)  |
+
+To generate typed `Database` for Supabase queries:
+
+```bash
+npx supabase gen types typescript --project-id YOUR_PROJECT_REF > lib/supabase/database.types.ts
+```
+
+## CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, typecheck, tests, and build on push and pull requests (requires a git repository).

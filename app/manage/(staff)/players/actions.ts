@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth";
@@ -53,6 +53,8 @@ export async function createPlayer(formData: FormData) {
   revalidatePath("/roster");
   revalidatePath("/manage");
   revalidatePath("/manage/players");
+  revalidateTag("players", "max");
+  revalidateTag("roster", "max");
   redirect(`/manage/players?invite=${invite_code}`);
 }
 
@@ -94,5 +96,7 @@ export async function updatePlayer(formData: FormData) {
   revalidatePath("/manage");
   revalidatePath("/manage/players");
   revalidatePath(`/manage/players/${playerId}`);
+  revalidateTag("players", "max");
+  revalidateTag("roster", "max");
   redirect("/manage/players");
 }

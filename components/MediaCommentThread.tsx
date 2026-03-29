@@ -20,6 +20,7 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const composeHintId = useId();
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
         setErr(error.message);
         return;
       }
+      setPendingDeleteId(null);
       setMessages((prev) => prev.filter((m) => m.id !== id));
     },
     [supabase],
@@ -142,11 +144,21 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
                 </span>
               </div>
               <p className="mt-0.5 whitespace-pre-wrap text-zinc-800">{m.body}</p>
-              {(m.author_id === currentUserId || isStaff) && (
-                <button type="button" onClick={() => void remove(m.id)} className="btn-sm-danger mt-1.5">
-                  Delete
-                </button>
-              )}
+              {(m.author_id === currentUserId || isStaff) &&
+                (pendingDeleteId === m.id ? (
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setPendingDeleteId(null)} className="btn-sm-neutral">
+                      Cancel
+                    </button>
+                    <button type="button" onClick={() => void remove(m.id)} className="btn-sm-danger">
+                      Delete
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setPendingDeleteId(m.id)} className="btn-sm-danger mt-1.5">
+                    Delete
+                  </button>
+                ))}
             </div>
           ))}
           <textarea

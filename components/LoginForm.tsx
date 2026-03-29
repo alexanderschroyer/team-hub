@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { messageForAuthClientFailure } from "@/lib/auth-client-errors";
 
@@ -9,6 +9,9 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const emailId = useId();
+  const passwordId = useId();
+  const errorId = useId();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,29 +33,54 @@ export function LoginForm() {
     }
   }
 
+  const invalid = !!error;
+
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-sm space-y-4 rounded-xl surface-light border border-zinc-300 bg-white p-6 text-zinc-900 shadow-sm">
+    <form
+      onSubmit={onSubmit}
+      className="mx-auto max-w-sm space-y-4 rounded-xl surface-light border border-zinc-300 bg-white p-6 text-zinc-900 shadow-sm"
+      aria-busy={loading}
+      noValidate
+    >
       <div>
-        <label className="block text-sm font-medium text-zinc-700">Email</label>
+        <label htmlFor={emailId} className="block text-sm font-medium text-zinc-700">
+          Email
+        </label>
         <input
+          id={emailId}
           type="email"
+          name="email"
+          autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-1 w-full rounded border border-zinc-300 px-3 py-2"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
         />
       </div>
       <div>
-        <label className="block text-sm font-medium text-zinc-700">Password</label>
+        <label htmlFor={passwordId} className="block text-sm font-medium text-zinc-700">
+          Password
+        </label>
         <input
+          id={passwordId}
           type="password"
+          name="password"
+          autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-1 w-full rounded border border-zinc-300 px-3 py-2"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error ? (
+        <p id={errorId} className="text-sm text-red-600" role="alert">
+          {error}
+        </p>
+      ) : null}
       <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
         {loading ? "Signing in…" : "Sign in"}
       </button>

@@ -120,7 +120,16 @@ export function GalleryUpload() {
     setLoading(true);
     setMsg(null);
     const supabase = createClient();
-    const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      setMsg("Not signed in");
+      setLoading(false);
+      return;
+    }
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${user.id}/${Date.now()}-${safeName}`;
     const kind = file.type.startsWith("video") ? "video" : "image";
     const { error: upErr } = await supabase.storage.from("team-gallery").upload(path, file, {
       upsert: false,
@@ -135,21 +144,12 @@ export function GalleryUpload() {
       setLoading(false);
       return;
     }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setMsg("Not signed in");
-      setLoading(false);
-      return;
-    }
     const { error: insErr } = await supabase.from("team_media").insert({
       uploaded_by: user.id,
       storage_path: path,
       mime_type: file.type,
       kind,
       caption: caption.trim() || null,
-      moderation_status: "approved",
     });
     setLoading(false);
     if (insErr) {
@@ -158,7 +158,7 @@ export function GalleryUpload() {
     }
     setCaption("");
     clearSelection();
-    flashSuccess("Added to Team hub.");
+    flashSuccess("Uploaded. It will appear as published after staff review, or immediately if you are staff.");
     router.refresh();
   }
 

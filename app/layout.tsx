@@ -4,6 +4,8 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { createClient } from "@/lib/supabase/server";
+import { getCachedTeamSettingsHeader } from "@/lib/cached-public-data";
+import type { TeamHeaderSettings } from "@/lib/types/team-settings";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -34,7 +36,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  let team: { team_name: string; logo_path: string | null } | null = null;
+  let team: TeamHeaderSettings | null = null;
   let sessionUserId: string | null = null;
   try {
     const supabase = await createClient();
@@ -42,8 +44,7 @@ export default async function RootLayout({
       data: { user },
     } = await supabase.auth.getUser();
     sessionUserId = user?.id ?? null;
-    const { data } = await supabase.from("team_settings").select("team_name, logo_path").limit(1).maybeSingle();
-    team = data;
+    team = await getCachedTeamSettingsHeader();
   } catch {
     team = { team_name: "S Ball", logo_path: null };
   }
@@ -55,8 +56,20 @@ export default async function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-navy-950 text-zinc-100">
         <ServiceWorkerRegister />
+        <a
+          href="#main-content"
+          className="fixed left-4 top-4 z-[100] -translate-y-[220%] rounded-md bg-white px-4 py-2 text-sm font-medium text-navy-900 shadow-md transition-transform duration-150 focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-carolina focus:ring-offset-2 focus:ring-offset-navy-950"
+        >
+          Skip to main content
+        </a>
         <Header team={team} sessionUserId={sessionUserId} />
-        <main className="mx-auto w-full max-w-5xl flex-1 bg-navy-950 px-4 py-8 text-zinc-100">{children}</main>
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-5xl flex-1 bg-navy-950 px-4 py-8 text-zinc-100"
+          tabIndex={-1}
+        >
+          {children}
+        </main>
         <footer className="border-t border-white/10 bg-black py-4 text-center text-xs text-zinc-500">
           S Ball team site
         </footer>

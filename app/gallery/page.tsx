@@ -6,6 +6,7 @@ import { MediaCommentThread } from "@/components/MediaCommentThread";
 import { TeamChat } from "@/components/TeamChat";
 import { setGalleryModeration } from "./actions";
 import type { TeamChatMessage } from "@/lib/chat-types";
+import { galleryModerationLabel } from "@/lib/gallery-moderation-label";
 
 export default async function GalleryPage({
   searchParams,
@@ -130,8 +131,8 @@ export default async function GalleryPage({
                   )}
                   <figcaption className="space-y-2 p-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs capitalize text-zinc-800">
-                        {it.moderation_status}
+                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-800">
+                        {galleryModerationLabel(it.moderation_status, isStaff)}
                       </span>
                     </div>
                     {it.caption ? <p className="text-sm text-zinc-700">{it.caption}</p> : null}

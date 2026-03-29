@@ -4,6 +4,7 @@ import Link from "next/link";
 import { friendlyAccountDbError } from "@/lib/account-db-errors";
 import { PushNotificationsPanel } from "@/components/PushNotificationsPanel";
 import { requestGuardianLink, updateNotificationPrefs } from "./actions";
+import { guardianStatusLabel } from "@/lib/guardian-status-label";
 
 export default async function AccountPage({
   searchParams,
@@ -44,9 +45,11 @@ export default async function AccountPage({
   const msg =
     sp.prefs === "saved"
       ? "Preferences saved."
-      : sp.link === "ok"
-        ? "Guardian request submitted."
-        : null;
+      : sp.pwd === "updated"
+        ? "Your password was updated."
+        : sp.link === "ok"
+          ? "Guardian request submitted."
+          : null;
   const err =
     typeof sp.err === "string"
       ? friendlyAccountDbError(sp.err)
@@ -63,8 +66,16 @@ export default async function AccountPage({
   return (
     <div className="space-y-10">
       <h1 className="text-2xl font-bold">Account</h1>
-      {msg && <p className="text-sm text-emerald-700">{msg}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {msg ? (
+        <p className="text-sm text-emerald-700" role="status" aria-live="polite" tabIndex={-1}>
+          {msg}
+        </p>
+      ) : null}
+      {err ? (
+        <p className="text-sm text-red-600" role="alert">
+          {err}
+        </p>
+      ) : null}
       {profileError && (
         <p className="text-sm text-red-600" role="alert">
           {friendlyAccountDbError(profileError.message)}
@@ -169,7 +180,7 @@ export default async function AccountPage({
             const pl = pmap.get(l.player_id);
             return (
               <li key={l.id}>
-                {pl?.first_name} {pl?.last_name} — {l.status}
+                {pl?.first_name} {pl?.last_name} — {guardianStatusLabel(l.status)}
               </li>
             );
           })}

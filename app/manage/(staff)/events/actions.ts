@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth";
@@ -40,6 +40,7 @@ export async function saveEvent(formData: FormData) {
   revalidatePath("/schedule");
   revalidatePath("/manage");
   revalidatePath("/manage/events");
+  revalidateTag("events", "max");
 
   const params = new URLSearchParams();
   params.set("saved", "1");

@@ -9,6 +9,8 @@ Create a Supabase project, then in **SQL Editor** run these **in order** (new or
 3. `supabase/migrations/00003_owner_role_and_set_profile_role.sql` (`owner` role, `set_profile_role` RPC, `is_staff` includes owners)
 4. `supabase/migrations/00004_youtube_on_team_settings.sql` through `00006_chat_push_team_access.sql` (as needed for your features)
 5. `supabase/migrations/00007_storage_buckets.sql` (**required** for logo, player photos, and **Team hub** uploads — without it, uploads return **Bucket not found**)
+6. `supabase/migrations/00008_gallery_moderation_storage.sql` (server-side gallery moderation defaults, team-gallery path rules)
+7. `supabase/migrations/00009_least_privilege_grants.sql` (narrow table grants; RLS unchanged)
 
 The trigger calls `public.handle_new_user()`. If you only run `CREATE TRIGGER` from a snippet, Postgres reports **function … does not exist** because the function must be created **first** (it is defined in `00001_initial.sql` before the trigger).
 
@@ -34,12 +36,26 @@ CREATE TRIGGER on_auth_user_created
 
 If your Postgres version rejects `EXECUTE FUNCTION`, use `EXECUTE PROCEDURE` instead on the last line.
 
+## Public data and the anon key
+
+The app uses the **anon** Supabase key in the browser. With the default schema, **`anon` can `SELECT`**:
+
+- `team_settings` (team name, logo URL, branding)
+- `players` that are **not** archived (roster)
+- `events` (schedule)
+
+Anyone with your project URL and anon key can read those rows. **Gallery (`team_media`), chat, guardian links, and staff-only data** are not exposed to `anon`; they require sign-in and RLS (e.g. `is_team_participant()` for Team hub).
+
+If a surface should not be public, tighten RLS and remove or narrow `GRANT SELECT` for `anon` on the relevant tables. The calendar ICS route uses a server-side client with the anon key and follows the same read rules as schedule data.
+
 ## 2. Auth URL
 
 In Authentication → URL configuration, add your site URL and redirect URL:
 
 - `http://localhost:3000/auth/callback` (dev)
+- `http://localhost:3000/update-password` (dev — password reset landing)
 - `https://your-domain.com/auth/callback` (prod)
+- `https://your-domain.com/update-password` (prod — password reset landing)
 
 ## 3. Storage buckets
 

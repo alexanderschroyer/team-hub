@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeaderSiteNav } from "@/components/HeaderSiteNav";
-type TeamSettings = { team_name: string; logo_path: string | null };
+import type { TeamHeaderSettings } from "@/lib/types/team-settings";
 
 const bucket = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/team-assets`
@@ -10,7 +10,7 @@ export function Header({
   team,
   sessionUserId,
 }: {
-  team: TeamSettings | null;
+  team: TeamHeaderSettings | null;
   /** Present when Supabase Auth has a session, even if `profiles` row is missing. */
   sessionUserId: string | null;
 }) {
@@ -24,7 +24,7 @@ export function Header({
         <Link href="/" className="flex shrink-0 items-center gap-3 font-semibold text-zinc-100">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="h-9 w-9 rounded object-cover" />
+            <img src={logoUrl} alt={`${name} logo`} className="h-9 w-9 rounded object-cover" />
           ) : (
             <span className="flex h-9 w-9 items-center justify-center rounded bg-carolina text-sm text-white">
               SB

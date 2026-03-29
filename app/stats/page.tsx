@@ -36,20 +36,19 @@ export default async function StatsPage({
   const to = typeof sp.to === "string" ? sp.to : "";
 
   const supabase = await createClient();
-  const { data: players } = await supabase
-    .from("players")
-    .select("id, first_name, last_name")
-    .eq("is_archived", false)
-    .order("last_name");
-
-  const { data: pas } = await supabase.from("plate_appearances").select(`
+  const [playersResult, pasResult, gamesForSeasonsResult] = await Promise.all([
+    supabase.from("players").select("id, first_name, last_name").eq("is_archived", false).order("last_name"),
+    supabase.from("plate_appearances").select(`
     player_id,
     play_result,
     contact_quality,
     games ( game_date, season_label )
-  `);
-
-  const { data: gamesForSeasons } = await supabase.from("games").select("season_label");
+  `),
+    supabase.from("games").select("season_label"),
+  ]);
+  const { data: players } = playersResult;
+  const { data: pas } = pasResult;
+  const { data: gamesForSeasons } = gamesForSeasonsResult;
   const seasons = [
     ...new Set(
       (gamesForSeasons ?? [])

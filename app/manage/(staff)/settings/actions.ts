@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth";
@@ -19,6 +19,7 @@ export async function updateTeamName(formData: FormData) {
   revalidatePath("/manage");
   revalidatePath("/manage/administration");
   revalidatePath("/manage/settings");
+  revalidateTag("team-settings", "max");
   redirect("/manage/settings?ok=1");
 }
 
@@ -39,6 +40,7 @@ export async function updateTeamLogo(formData: FormData) {
   if (ts?.id) await supabase.from("team_settings").update({ logo_path: path }).eq("id", ts.id);
   revalidatePath("/");
   revalidatePath("/manage/settings");
+  revalidateTag("team-settings", "max");
   redirect("/manage/settings?ok=1");
 }
 
@@ -64,5 +66,6 @@ export async function updateYoutubeSettings(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/watch");
   revalidatePath("/manage/settings");
+  revalidateTag("team-settings", "max");
   redirect("/manage/settings?ok=1");
 }

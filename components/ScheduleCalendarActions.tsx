@@ -34,60 +34,45 @@ export function ScheduleCalendarActions({ absoluteIcsUrl }: Props) {
     "btn-outline-dark inline-flex min-h-[2.25rem] cursor-pointer items-center justify-center px-3 py-1.5 text-xs sm:text-sm";
 
   return (
-    <div className="flex max-w-md flex-col items-stretch gap-2 sm:items-end">
-      <a href={ICS_PATH} className="btn-outline-carolina-dark self-end text-center sm:self-end">
-        Download schedule (.ics)
-      </a>
-      <p className="text-right text-xs leading-snug text-zinc-400">
-        Standard iCalendar (.ics)—works with Google Calendar, Outlook, Apple Calendar, and most phone
-        calendar apps.
-      </p>
-      {absoluteIcsUrl ? (
-        <div className="flex flex-col items-stretch gap-2 sm:items-end">
-          <div className="flex flex-wrap justify-end gap-2">
+    <div className="w-full rounded-xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-col gap-3">
+        <a
+          href={ICS_PATH}
+          className="btn-outline-carolina-dark w-full text-center sm:w-auto sm:self-start lg:self-end"
+        >
+          Download schedule (.ics)
+        </a>
+        <p className="text-left text-xs leading-snug text-zinc-400 lg:text-right">
+          iCalendar (.ics) works with Google, Outlook, Apple, and most phone calendars.
+        </p>
+        {absoluteIcsUrl ? (
+          <div className="flex flex-wrap gap-2 justify-start lg:justify-end">
             <button type="button" className={subLinkClass} onClick={copyLink}>
               {copied ? "Copied link" : "Copy calendar URL"}
             </button>
             {googleHref ? (
-              <a
-                href={googleHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={subLinkClass}
-              >
+              <a href={googleHref} target="_blank" rel="noopener noreferrer" className={subLinkClass}>
                 Open in Google Calendar
               </a>
             ) : null}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
             {outlookPersonalHref ? (
-              <a
-                href={outlookPersonalHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={subLinkClass}
-              >
+              <a href={outlookPersonalHref} target="_blank" rel="noopener noreferrer" className={subLinkClass}>
                 Outlook (personal)
               </a>
             ) : null}
             {outlookWorkHref ? (
-              <a
-                href={outlookWorkHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={subLinkClass}
-              >
+              <a href={outlookWorkHref} target="_blank" rel="noopener noreferrer" className={subLinkClass}>
                 Outlook (work/school)
               </a>
             ) : null}
           </div>
-        </div>
-      ) : (
-        <p className="text-right text-xs text-zinc-500">
-          To subscribe by URL, use this site&apos;s address plus <code className="text-zinc-400">{ICS_PATH}</code>{" "}
-          (or set <code className="text-zinc-400">NEXT_PUBLIC_SITE_URL</code> for a stable link).
-        </p>
-      )}
+        ) : (
+          <p className="text-left text-xs text-zinc-500 lg:text-right">
+            To subscribe by URL, use this site&apos;s address plus <code className="text-zinc-400">{ICS_PATH}</code>{" "}
+            (or set <code className="text-zinc-400">NEXT_PUBLIC_SITE_URL</code> for a stable link).
+          </p>
+        )}
+      </div>
     </div>
   );
 }

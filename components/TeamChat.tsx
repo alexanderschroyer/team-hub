@@ -21,6 +21,7 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setMessages(sortAsc(initialMessages));
@@ -84,6 +85,7 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
         setErr(error.message);
         return;
       }
+      setPendingDeleteId(null);
       setMessages((prev) => prev.filter((m) => m.id !== id));
     },
     [supabase],
@@ -131,15 +133,21 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
                 </span>
               </div>
               <p className="mt-1 whitespace-pre-wrap text-zinc-800">{m.body}</p>
-              {(m.author_id === currentUserId || isStaff) && (
-                <button
-                  type="button"
-                  onClick={() => void remove(m.id)}
-                  className="btn-sm-danger mt-2"
-                >
-                  Delete
-                </button>
-              )}
+              {(m.author_id === currentUserId || isStaff) &&
+                (pendingDeleteId === m.id ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setPendingDeleteId(null)} className="btn-sm-neutral">
+                      Cancel
+                    </button>
+                    <button type="button" onClick={() => void remove(m.id)} className="btn-sm-danger">
+                      Delete message
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setPendingDeleteId(m.id)} className="btn-sm-danger mt-2">
+                    Delete
+                  </button>
+                ))}
             </div>
           ))
         )}

@@ -10,10 +10,6 @@ function routeActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Utilities-only classes so layout survives cascade (matches working page styles). */
-const navWrap =
-  "flex w-full min-w-0 flex-wrap items-end justify-start gap-x-2 gap-y-2 border-b border-white/15 pb-1 sm:w-auto sm:justify-end sm:gap-x-3";
-
 const tabBase =
   "-mb-px inline-flex shrink-0 rounded-t-md border border-b-0 border-transparent px-3 py-2 text-sm font-medium text-zinc-400 transition-colors hover:border-white/20 hover:bg-white/5 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carolina focus-visible:ring-offset-2 focus-visible:ring-offset-navy-900";
 
@@ -22,11 +18,10 @@ const tabActive =
 
 export function HeaderSiteNav({ signedIn }: Props) {
   const pathname = usePathname();
-
   const tabClass = (href: string) => `${tabBase} ${routeActive(pathname, href) ? tabActive : ""}`;
 
   return (
-    <nav className={navWrap}>
+    <nav className="flex w-full min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-b border-white/15 pb-1 md:w-auto md:justify-end">
       <Link href="/roster" className={tabClass("/roster")}>
         Roster
       </Link>
@@ -43,7 +38,7 @@ export function HeaderSiteNav({ signedIn }: Props) {
         Stats
       </Link>
       {signedIn && (
-        <Link href="/gallery" className={tabClass("/gallery")}>
+        <Link href="/gallery" className={tabClass("/gallery")} title="Photos, videos, and team chat">
           Team hub
         </Link>
       )}

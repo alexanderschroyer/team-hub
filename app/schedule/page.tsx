@@ -1,6 +1,7 @@
 import { ScheduleCalendarActions } from "@/components/ScheduleCalendarActions";
+import { formatEventRange } from "@/lib/format-event-range";
 import { getPublicSiteOrigin } from "@/lib/site-origin";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedScheduleEvents } from "@/lib/cached-public-data";
 
 function startOfWeekMonday(d: Date) {
   const x = new Date(d);
@@ -18,6 +19,8 @@ function weekLabel(weekStart: Date) {
   return `${weekStart.toLocaleDateString(undefined, opts)} – ${end.toLocaleDateString(undefined, opts)}`;
 }
 
+export const revalidate = 120;
+
 type EventRow = {
   id: string;
   title: string;
@@ -33,13 +36,8 @@ export default async function SchedulePage() {
   const origin = await getPublicSiteOrigin();
   const absoluteIcsUrl = origin ? `${origin}/schedule/calendar.ics` : null;
 
-  const supabase = await createClient();
-  const { data: events } = await supabase
-    .from("events")
-    .select("id, title, start_at, end_at, location, type, opponent, notes")
-    .order("start_at", { ascending: true });
-
-  const list = (events ?? []) as EventRow[];
+  const events = await getCachedScheduleEvents();
+  const list = events as EventRow[];
   const byWeek = new Map<string, EventRow[]>();
   for (const ev of list) {
     const wk = startOfWeekMonday(new Date(ev.start_at)).toISOString();
@@ -49,15 +47,21 @@ export default async function SchedulePage() {
   }
   const weekKeys = [...byWeek.keys()].sort();
 
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold">Schedule</h1>
-        <ScheduleCalendarActions absoluteIcsUrl={absoluteIcsUrl} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+        <div>
+          <h1 className="text-2xl font-bold">Schedule</h1>
+          <p className="mt-2 max-w-2xl text-sm text-zinc-300">
+            Times shown in your local timezone ({tz}).
+          </p>
+        </div>
+        <div className="w-full shrink-0 lg:max-w-md">
+          <ScheduleCalendarActions absoluteIcsUrl={absoluteIcsUrl} />
+        </div>
       </div>
-      <p className="text-sm text-zinc-300">
-        Times shown in your local timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
-      </p>
       {weekKeys.map((wk) => {
         const start = new Date(wk);
         const evs = byWeek.get(wk) ?? [];
@@ -68,10 +72,13 @@ export default async function SchedulePage() {
             </h2>
             <ul className="space-y-3">
               {evs.map((ev) => (
-                <li key={ev.id} className="rounded-xl surface-light border border-zinc-300 bg-white p-4 text-zinc-900 shadow-sm">
+                <li
+                  key={ev.id}
+                  className="rounded-xl surface-light border border-zinc-200/90 bg-white p-4 text-zinc-900 shadow-md ring-1 ring-navy-900/8"
+                >
                   <p className="font-semibold">{ev.title}</p>
                   <p className="text-sm text-zinc-800">
-                    {new Date(ev.start_at).toLocaleString()} – {new Date(ev.end_at).toLocaleString()}
+                    {formatEventRange(ev.start_at, ev.end_at)}
                   </p>
                   {ev.location ? <p className="text-sm text-zinc-800">{ev.location}</p> : null}
                   {ev.opponent ? <p className="text-sm text-zinc-800">vs {ev.opponent}</p> : null}
@@ -85,7 +92,18 @@ export default async function SchedulePage() {
           </section>
         );
       })}
-      {!list.length && <p className="text-zinc-400">No events yet.</p>}
+      {!list.length ? (
+        <div
+          className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center shadow-inner ring-1 ring-white/5"
+          role="status"
+        >
+          <p className="font-medium text-zinc-200">No events yet</p>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400">
+            When coaches add games and practices, they will appear here. Check back soon or ask your team staff for
+            updates.
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
