@@ -19,7 +19,13 @@ Use a dedicated production project (recommended).
 
 ## 2. Git and Vercel
 
-1. Push this repository to GitHub, GitLab, or Bitbucket.
+1. Push this repository to GitHub, GitLab, or Bitbucket. If you have commits but no remote yet:
+
+   ```bash
+   git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
+   git push -u origin main
+   ```
+
 2. In [Vercel](https://vercel.com/new), **Import** the repository.
 3. Framework: **Next.js** (default). Build: `npm run build` (default).
 
