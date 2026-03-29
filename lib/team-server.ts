@@ -38,12 +38,29 @@ export async function requireTeamRow(slug: string): Promise<TeamRow> {
 
 export async function isStaffOfTeam(userId: string, teamId: string): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("team_members")
     .select("role")
     .eq("team_id", teamId)
     .eq("user_id", userId)
     .maybeSingle();
+  // #region agent log
+  if (error) {
+    fetch("http://127.0.0.1:7708/ingest/1ba06673-efb5-4c4b-bcea-7f1e63c84548", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "0fe44a" },
+      body: JSON.stringify({
+        sessionId: "0fe44a",
+        runId: "pre-verify",
+        hypothesisId: "H1",
+        location: "lib/team-server.ts:isStaffOfTeam",
+        message: "team_members query error",
+        data: { code: error.code, msg: error.message?.slice(0, 240) },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  }
+  // #endregion
   return data?.role === "staff" || data?.role === "owner";
 }
 
@@ -65,7 +82,38 @@ export function teamSlugFromForm(formData: FormData): string | null {
 /** Teams the user may switch to (staff or approved guardian). */
 export async function listTeamsForUser(userId: string): Promise<{ slug: string; team_name: string }[]> {
   const supabase = await createClient();
-  const { data: staffTeams } = await supabase.from("team_members").select("team_id").eq("user_id", userId);
+  const { data: staffTeams, error: staffTmErr } = await supabase.from("team_members").select("team_id").eq("user_id", userId);
+  // #region agent log
+  if (staffTmErr) {
+    fetch("http://127.0.0.1:7708/ingest/1ba06673-efb5-4c4b-bcea-7f1e63c84548", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "0fe44a" },
+      body: JSON.stringify({
+        sessionId: "0fe44a",
+        runId: "pre-verify",
+        hypothesisId: "H1",
+        location: "lib/team-server.ts:listTeamsForUser",
+        message: "team_members list error",
+        data: { code: staffTmErr.code, msg: staffTmErr.message?.slice(0, 240) },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  } else {
+    fetch("http://127.0.0.1:7708/ingest/1ba06673-efb5-4c4b-bcea-7f1e63c84548", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "0fe44a" },
+      body: JSON.stringify({
+        sessionId: "0fe44a",
+        runId: "pre-verify",
+        hypothesisId: "H1",
+        location: "lib/team-server.ts:listTeamsForUser",
+        message: "team_members list ok",
+        data: { rowCount: staffTeams?.length ?? 0 },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  }
+  // #endregion
   const { data: guardianRows } = await supabase
     .from("player_guardians")
     .select("players(team_id)")

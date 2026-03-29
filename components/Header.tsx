@@ -27,7 +27,7 @@ export function Header({
     team?.logo_path && bucket ? `${bucket}/${team.logo_path}` : null;
   return (
     <header className="border-b border-white/10 bg-navy-900">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <Link href={teamBasePath} className="flex shrink-0 items-center gap-3 font-semibold text-zinc-100">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element

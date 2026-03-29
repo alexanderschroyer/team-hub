@@ -61,7 +61,8 @@ async function persistPlayerPhoto(
   if (uerr) {
     const raw = (uerr.message ?? "").toLowerCase();
     if (!usedServiceRole && raw.includes("row-level security")) {
-      return SHORT_STORAGE_RLS_SESSION_HINT;
+      const issue = serviceClientEnvIssue();
+      return issue ? `${SHORT_STORAGE_RLS_SESSION_HINT} - ${issue}` : SHORT_STORAGE_RLS_SESSION_HINT;
     }
     return friendlyPlayerPhotoError("storage", uerr.message ?? "Upload failed", { usedServiceRole });
   }

@@ -29,7 +29,7 @@ export function HeaderSiteNav({ signedIn, showManageNav, teamBasePath, teamSwitc
   const tb = teamBasePath;
 
   return (
-    <nav className="flex w-full min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-b border-white/15 pb-1 sm:w-auto sm:flex-1 sm:justify-end">
+    <nav className="flex w-full min-w-0 flex-nowrap items-end justify-start gap-x-3 overflow-x-auto border-b border-white/15 pb-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] sm:w-auto sm:flex-1 sm:justify-end">
       {teamSwitcherOptions && teamSwitcherOptions.length > 1 ? (
         <label className="flex min-w-0 items-center gap-2 text-xs text-zinc-500">
           <span className="sr-only">Team</span>
@@ -80,18 +80,27 @@ export function HeaderSiteNav({ signedIn, showManageNav, teamBasePath, teamSwitc
           Account
         </Link>
       )}
-      {signedIn && showManageNav ? (
-        <Link href={`${tb}/manage`} className={tabClass(`${tb}/manage`)}>
-          Manage
-        </Link>
-      ) : null}
       {signedIn ? (
-        <form action="/logout" method="post" className="inline-flex shrink-0 items-end">
-          <button type="submit" className="btn-header-ghost">
-            Sign out
-          </button>
-        </form>
-      ) : (
+        showManageNav ? (
+          <div className="inline-flex shrink-0 flex-nowrap items-end gap-3">
+            <Link href={`${tb}/manage`} className={tabClass(`${tb}/manage`)}>
+              Manage
+            </Link>
+            <form action="/logout" method="post" className="inline-flex shrink-0 items-end">
+              <button type="submit" className="btn-header-ghost">
+                Sign out
+              </button>
+            </form>
+          </div>
+        ) : (
+          <form action="/logout" method="post" className="inline-flex shrink-0 items-end">
+            <button type="submit" className="btn-header-ghost">
+              Sign out
+            </button>
+          </form>
+        )
+      ) : null}
+      {!signedIn ? (
         <>
           <Link href="/login" className={tabClass("/login")}>
             Log in
@@ -100,7 +109,7 @@ export function HeaderSiteNav({ signedIn, showManageNav, teamBasePath, teamSwitc
             Sign up
           </Link>
         </>
-      )}
+      ) : null}
     </nav>
   );
 }
