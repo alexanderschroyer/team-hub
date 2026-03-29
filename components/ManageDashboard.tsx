@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ComputedRecord } from "@/lib/manage-game-record";
+import type { ContributionsBundle } from "@/lib/event-contributions-data";
 import { formatSplit, winPct } from "@/lib/manage-game-record";
+import { formatEventRange } from "@/lib/format-event-range";
+import { ScheduleEventContributions } from "@/components/ScheduleEventContributions";
 import {
   IconBoltGrid,
   IconCalendar,
@@ -18,9 +21,21 @@ type UpcomingEvent = {
   id: string;
   title: string;
   start_at: string;
+  end_at: string;
   location: string;
   type: string;
+  notes: string | null;
+  arrival_offset_minutes: number | null;
+  what_to_bring: string | null;
 };
+
+const NOTE_PREVIEW_MAX = 120;
+
+function shortNotePreview(notes: string | null | undefined): string | null {
+  const t = notes?.trim();
+  if (!t) return null;
+  return t.length <= NOTE_PREVIEW_MAX ? t : `${t.slice(0, NOTE_PREVIEW_MAX - 1)}…`;
+}
 
 function pctLabel(p: number | null): string {
   if (p == null) return "—";
@@ -77,18 +92,29 @@ function StatTile({
 }
 
 export function ManageDashboard({
+  teamBasePath,
+  teamSlug,
   teamName,
   isStaff,
   record,
   upcomingEvents,
   rosterCount,
+  contributionsBundle,
+  currentUserId,
+  teamParticipant,
 }: {
+  teamBasePath: string;
+  teamSlug: string;
   teamName: string;
   isStaff: boolean;
   record: ComputedRecord;
   upcomingEvents: UpcomingEvent[];
   rosterCount: number;
+  contributionsBundle: ContributionsBundle;
+  currentUserId: string;
+  teamParticipant: boolean;
 }) {
+  const tb = teamBasePath;
   const { overall, home, away, neutral } = record;
   const played = overall.w + overall.l + overall.t;
   const neutralPlayed = neutral.w + neutral.l + neutral.t;
@@ -124,14 +150,14 @@ export function ManageDashboard({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {isStaff ? (
-                    <Link href="/manage/games" className={`btn-primary btn-on-dark ${focusRing}`}>
+                    <Link href={`${tb}/manage/games`} className={`btn-primary btn-on-dark ${focusRing}`}>
                       Go to games
                     </Link>
                   ) : null}
-                  <Link href="/schedule" className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
+                  <Link href={`${tb}/schedule`} className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
                     Schedule
                   </Link>
-                  <Link href="/stats" className={`btn-outline-dark ${focusRing}`}>
+                  <Link href={`${tb}/stats`} className={`btn-outline-dark ${focusRing}`}>
                     Stats
                   </Link>
                 </div>
@@ -188,11 +214,11 @@ export function ManageDashboard({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {isStaff ? (
-                    <Link href="/manage/events/new" className={`btn-primary btn-on-dark ${focusRing}`}>
+                    <Link href={`${tb}/manage/events/new`} className={`btn-primary btn-on-dark ${focusRing}`}>
                       New event
                     </Link>
                   ) : null}
-                  <Link href="/schedule" className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
+                  <Link href={`${tb}/schedule`} className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
                     Schedule
                   </Link>
                 </div>
@@ -201,19 +227,18 @@ export function ManageDashboard({
           ) : (
             <ul className="mt-4 space-y-3">
               {upcomingEvents.map((ev) => {
-                const start = new Date(ev.start_at);
-                const when = start.toLocaleString(undefined, {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                });
+                const when = formatEventRange(ev.start_at, ev.end_at);
+                const loc = ev.location.trim();
+                const mapHref =
+                  loc.length > 0
+                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`
+                    : "";
+                const notePreview = shortNotePreview(ev.notes);
                 return (
                   <li key={ev.id} className="border-b border-zinc-700/40 pb-3 last:border-0 last:pb-0">
                     {isStaff ? (
                       <Link
-                        href={`/manage/events/${ev.id}`}
+                        href={`${tb}/manage/events/${ev.id}`}
                         className={`font-medium text-zinc-100 hover:text-carolina hover:underline ${focusRing} rounded-sm`}
                       >
                         {ev.title}
@@ -222,8 +247,41 @@ export function ManageDashboard({
                       <span className="font-medium text-zinc-100">{ev.title}</span>
                     )}
                     <p className="text-xs text-zinc-500">{when}</p>
-                    {ev.location ? <p className="text-xs text-zinc-400">{ev.location}</p> : null}
+                    {loc ? (
+                      <p className="text-xs text-zinc-400">
+                        <a
+                          href={mapHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}
+                        >
+                          {loc}
+                        </a>
+                      </p>
+                    ) : null}
+                    {ev.arrival_offset_minutes != null && ev.arrival_offset_minutes > 0 ? (
+                      <p className="text-xs text-zinc-400">Arrive ~{ev.arrival_offset_minutes} min early</p>
+                    ) : null}
+                    {ev.what_to_bring?.trim() ? (
+                      <p className="text-xs text-zinc-300">Bring: {ev.what_to_bring.trim()}</p>
+                    ) : null}
+                    {notePreview ? (
+                      <p className="line-clamp-2 text-xs text-zinc-500">{notePreview}</p>
+                    ) : null}
                     <p className="text-xs capitalize text-zinc-600">{ev.type}</p>
+                    {teamParticipant ? (
+                      <ScheduleEventContributions
+                        teamSlug={teamSlug}
+                        slots={(contributionsBundle.slotsByEventId[ev.id] ?? []).map((s) => ({
+                          id: s.id,
+                          label: s.label,
+                        }))}
+                        claimBySlotId={contributionsBundle.claimDisplayBySlotId}
+                        currentUserId={currentUserId}
+                        canInteract={teamParticipant}
+                        variant="dashboard"
+                      />
+                    ) : null}
                   </li>
                 );
               })}
@@ -232,11 +290,11 @@ export function ManageDashboard({
           {upcomingEvents.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-2">
               {isStaff ? (
-                <Link href="/manage/events/new" className={`btn-primary btn-on-dark ${focusRing}`}>
+                <Link href={`${tb}/manage/events/new`} className={`btn-primary btn-on-dark ${focusRing}`}>
                   New event
                 </Link>
               ) : null}
-              <Link href="/schedule" className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
+              <Link href={`${tb}/schedule`} className={`${isStaff ? "btn-outline-dark" : "btn-primary btn-on-dark"} ${focusRing}`}>
                 Full schedule
               </Link>
             </div>
@@ -254,14 +312,14 @@ export function ManageDashboard({
             </dl>
           </div>
           <p className="mt-3 text-xs text-zinc-500">
-            <Link href="/roster" className={`text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}>
+            <Link href={`${tb}/roster`} className={`text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}>
               View roster
             </Link>
             {isStaff ? (
               <>
                 {" · "}
                 <Link
-                  href="/manage/administration"
+                  href={`${tb}/manage/administration`}
                   className={`text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}
                 >
                   Administration
@@ -276,25 +334,25 @@ export function ManageDashboard({
       <div className={manageCard}>
         <SectionHeader icon={<IconBoltGrid className="h-4 w-4" />}>Explore</SectionHeader>
         <div className="mt-4 grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4">
-          <Link href="/roster" className={actionTile}>
+          <Link href={`${tb}/roster`} className={actionTile}>
             <ActionTileIcon>
               <IconUsers className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Roster</span>
           </Link>
-          <Link href="/schedule" className={actionTile}>
+          <Link href={`${tb}/schedule`} className={actionTile}>
             <ActionTileIcon>
               <IconCalendar className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Schedule</span>
           </Link>
-          <Link href="/stats" className={actionTile}>
+          <Link href={`${tb}/stats`} className={actionTile}>
             <ActionTileIcon>
               <IconChart className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Team stats</span>
           </Link>
-          <Link href="/gallery" className={actionTile}>
+          <Link href={`${tb}/gallery`} className={actionTile}>
             <ActionTileIcon>
               <IconImage className="h-4 w-4 shrink-0" />
             </ActionTileIcon>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { messageForAuthClientFailure } from "@/lib/auth-client-errors";
+import { tryConsumePendingGuardianInviteFromStorage } from "@/lib/consume-pending-guardian-invite-client";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -22,6 +24,12 @@ export function LoginForm() {
       const { error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) {
         setError(err.message);
+        return;
+      }
+
+      const afterInvite = await tryConsumePendingGuardianInviteFromStorage();
+      if (afterInvite) {
+        window.location.assign(afterInvite);
         return;
       }
       window.location.assign("/account");
@@ -84,6 +92,12 @@ export function LoginForm() {
       <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
         {loading ? "Signing in…" : "Sign in"}
       </button>
+      <p className="text-center text-sm text-zinc-600">
+        Need an account?{" "}
+        <Link href="/signup" className="text-carolina underline">
+          Sign up
+        </Link>
+      </p>
     </form>
   );
 }

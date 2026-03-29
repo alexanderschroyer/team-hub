@@ -4,8 +4,12 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { createClient } from "@/lib/supabase/server";
+import { getProfile, getSessionUser } from "@/lib/auth";
 import { getCachedTeamSettingsHeader } from "@/lib/cached-public-data";
+import { DEFAULT_TEAM_SLUG } from "@/lib/team-defaults";
 import type { TeamHeaderSettings } from "@/lib/types/team-settings";
+import { getTeamSlugFromHeaders } from "@/lib/headers-team-slug";
+import { getTeamBySlug, isStaffOfTeam, listTeamsForUser } from "@/lib/team-server";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -38,13 +42,27 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   let team: TeamHeaderSettings | null = null;
   let sessionUserId: string | null = null;
+  let showManageNav = false;
+  let teamSwitcherOptions: { slug: string; team_name: string }[] | undefined;
+  const slug = await getTeamSlugFromHeaders();
+  const teamBasePath = `/t/${slug}`;
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
     sessionUserId = user?.id ?? null;
-    team = await getCachedTeamSettingsHeader();
+    team = await getCachedTeamSettingsHeader(slug);
+    if (user) {
+      const profile = await getProfile();
+      const trow = await getTeamBySlug(supabase, slug);
+      showManageNav =
+        !!trow &&
+        (profile?.role === "owner" || (await isStaffOfTeam(user.id, trow.id)));
+      if (profile) {
+        teamSwitcherOptions = await listTeamsForUser(user.id);
+      }
+    }
   } catch {
     team = { team_name: "S Ball", logo_path: null };
   }
@@ -62,7 +80,13 @@ export default async function RootLayout({
         >
           Skip to main content
         </a>
-        <Header team={team} sessionUserId={sessionUserId} />
+        <Header
+          team={team}
+          teamBasePath={teamBasePath}
+          sessionUserId={sessionUserId}
+          showManageNav={showManageNav}
+          teamSwitcherOptions={teamSwitcherOptions}
+        />
         <main
           id="main-content"
           className="mx-auto w-full max-w-5xl flex-1 bg-navy-950 px-4 py-8 text-zinc-100"

@@ -68,6 +68,16 @@ export function IconField({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+/** Infield diamond (defensive positions diagram). */
+export function IconDiamond({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 7-7 7-7-7 7-7z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 17v4M5 10h3M16 10h3" />
+    </svg>
+  );
+}
+
 export function IconEvents({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>

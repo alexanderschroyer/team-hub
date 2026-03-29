@@ -6,13 +6,20 @@ import { createClient } from "@/lib/supabase/client";
 import type { TeamChatMessage } from "@/lib/chat-types";
 
 type Props = {
+  teamId: string;
   mediaId: string;
   currentUserId: string;
   isStaff: boolean;
   defaultExpanded?: boolean;
 };
 
-export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExpanded = false }: Props) {
+export function MediaCommentThread({
+  teamId,
+  mediaId,
+  currentUserId,
+  isStaff,
+  defaultExpanded = false,
+}: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState(defaultExpanded);
   const [messages, setMessages] = useState<TeamChatMessage[]>([]);
@@ -56,7 +63,8 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
           filter,
         },
         (payload) => {
-          const row = payload.new as TeamChatMessage;
+          const row = payload.new as TeamChatMessage & { team_id?: string };
+          if (row.team_id != null && row.team_id !== teamId) return;
           setMessages((prev) => {
             if (prev.some((m) => m.id === row.id)) return prev;
             return [...prev, row];
@@ -69,7 +77,7 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
       cancelled = true;
       void supabase.removeChannel(channel);
     };
-  }, [open, mediaId, supabase]);
+  }, [open, mediaId, supabase, teamId]);
 
   const send = useCallback(async () => {
     const text = body.trim();
@@ -78,7 +86,7 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
     setErr(null);
     const { data, error } = await supabase
       .from("team_chat_messages")
-      .insert({ body: text, team_media_id: mediaId })
+      .insert({ body: text, team_media_id: mediaId, team_id: teamId })
       .select("id, created_at, author_id, author_display_name, body, team_media_id")
       .single();
     setSending(false);
@@ -93,7 +101,7 @@ export function MediaCommentThread({ mediaId, currentUserId, isStaff, defaultExp
       });
     }
     setBody("");
-  }, [body, mediaId, sending, supabase]);
+  }, [body, mediaId, sending, supabase, teamId]);
 
   const remove = useCallback(
     async (id: string) => {

@@ -37,7 +37,7 @@ function Spinner({ className }: { className?: string }) {
   );
 }
 
-export function GalleryUpload() {
+export function GalleryUpload({ teamId }: { teamId: string }) {
   const [caption, setCaption] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -129,7 +129,7 @@ export function GalleryUpload() {
       return;
     }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${user.id}/${Date.now()}-${safeName}`;
+    const path = `${teamId}/${user.id}/${Date.now()}-${safeName}`;
     const kind = file.type.startsWith("video") ? "video" : "image";
     const { error: upErr } = await supabase.storage.from("team-gallery").upload(path, file, {
       upsert: false,
@@ -145,6 +145,7 @@ export function GalleryUpload() {
       return;
     }
     const { error: insErr } = await supabase.from("team_media").insert({
+      team_id: teamId,
       uploaded_by: user.id,
       storage_path: path,
       mime_type: file.type,

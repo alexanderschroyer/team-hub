@@ -5,4 +5,5 @@ export type TeamChatMessage = {
   author_display_name: string;
   body: string;
   team_media_id: string | null;
+  team_id?: string | null;
 };

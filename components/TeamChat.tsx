@@ -10,12 +10,13 @@ function sortAsc(rows: TeamChatMessage[]) {
 }
 
 type Props = {
+  teamId: string;
   initialMessages: TeamChatMessage[];
   currentUserId: string;
   isStaff: boolean;
 };
 
-export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
+export function TeamChat({ teamId, initialMessages, currentUserId, isStaff }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<TeamChatMessage[]>(() => sortAsc(initialMessages));
   const [body, setBody] = useState("");
@@ -29,14 +30,14 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
 
   useEffect(() => {
     const channel = supabase
-      .channel("team-chat-general")
+      .channel(`team-chat-general-${teamId}`)
       .on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
           table: "team_chat_messages",
-          filter: "team_media_id=is.null",
+          filter: `team_id=eq.${teamId}`,
         },
         (payload) => {
           const row = payload.new as TeamChatMessage;
@@ -52,7 +53,7 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [supabase]);
+  }, [supabase, teamId]);
 
   const send = useCallback(async () => {
     const text = body.trim();
@@ -61,7 +62,7 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
     setErr(null);
     const { data, error } = await supabase
       .from("team_chat_messages")
-      .insert({ body: text, team_media_id: null })
+      .insert({ body: text, team_media_id: null, team_id: teamId })
       .select("id, created_at, author_id, author_display_name, body, team_media_id")
       .single();
     setSending(false);
@@ -76,7 +77,7 @@ export function TeamChat({ initialMessages, currentUserId, isStaff }: Props) {
       });
     }
     setBody("");
-  }, [body, sending, supabase]);
+  }, [body, sending, supabase, teamId]);
 
   const remove = useCallback(
     async (id: string) => {

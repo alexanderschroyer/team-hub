@@ -23,6 +23,7 @@ function parseRecord(raw: Record<string, unknown>): TeamChatMessage | null {
       : typeof raw.team_media_id === "string"
         ? raw.team_media_id
         : null;
+  const team_id = typeof raw.team_id === "string" ? raw.team_id : null;
   if (!id || !author_id || !body || !created_at) return null;
   return {
     id,
@@ -31,6 +32,7 @@ function parseRecord(raw: Record<string, unknown>): TeamChatMessage | null {
     body,
     created_at,
     team_media_id,
+    team_id,
   };
 }
 
@@ -62,6 +64,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Bad record" }, { status: 400 });
   }
 
-  const result = await dispatchChatPushNotifications(row);
+  const result = await dispatchChatPushNotifications(row, row.team_id ?? null);
   return NextResponse.json(result);
 }

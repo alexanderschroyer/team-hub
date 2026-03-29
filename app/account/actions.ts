@@ -1,10 +1,69 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { isValidNotificationEmail } from "@/lib/is-valid-email";
+
+type GuardianLinkErr = "missing" | "invalid" | "duplicate" | "ambiguous";
+
+async function runGuardianInviteForUser(
+  userId: string,
+  rawCode: string,
+  teamSlug?: string | null
+): Promise<{ ok: true } | { ok: false; linkerr: GuardianLinkErr | string }> {
+  const supabase = await createClient();
+  const code = rawCode.trim();
+  if (!code) return { ok: false, linkerr: "missing" };
+  const slug = (teamSlug ?? "").trim();
+  const { data: rows, error: rpcErr } = await supabase.rpc("resolve_guardian_invite", {
+    p_code: code,
+    p_team_slug: slug.length > 0 ? slug : null,
+  });
+  if (rpcErr) return { ok: false, linkerr: rpcErr.message };
+  const ids = (rows ?? []) as { player_id: string }[];
+  if (ids.length === 0) return { ok: false, linkerr: "invalid" };
+  if (ids.length > 1) return { ok: false, linkerr: "ambiguous" };
+  const playerId = ids[0].player_id;
+  const { error } = await supabase.from("player_guardians").insert({
+    player_id: playerId,
+    user_id: userId,
+    status: "pending",
+  });
+  if (error) {
+    if (error.code === "23505") return { ok: false, linkerr: "duplicate" };
+    return { ok: false, linkerr: error.message };
+  }
+  return { ok: true };
+}
+
+function redirectAccountGuardianResult(
+  result: { ok: true } | { ok: false; linkerr: GuardianLinkErr | string },
+  returnStepLink: boolean
+) {
+  const base = new URLSearchParams();
+  if (returnStepLink) base.set("step", "link");
+  if (!result.ok) {
+    base.set("linkerr", result.linkerr);
+    redirect(`/account?${base.toString()}`);
+  }
+  base.set("link", "ok");
+  redirect(`/account?${base.toString()}`);
+}
+
+/** For client flows after signup/login; uses the current session only. */
+export async function submitGuardianInviteForSession(code: string, teamSlug?: string | null) {
+  const user = await getSessionUser();
+  if (!user) return { ok: false as const, error: "unauthorized" as const };
+  const result = await runGuardianInviteForUser(user.id, code, teamSlug);
+  if (result.ok) {
+    revalidatePath("/account");
+    return { ok: true as const };
+  }
+  return { ok: false as const, error: result.linkerr };
+}
 
 export async function updateNotificationPrefs(formData: FormData) {
   const user = await getSessionUser();
@@ -93,20 +152,31 @@ export async function updateNotifyPush(enabled: boolean) {
 export async function requestGuardianLink(formData: FormData) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  const code = (formData.get("invite_code") as string)?.trim();
-  if (!code) redirect("/account?linkerr=missing");
+  const code = (formData.get("invite_code") as string) ?? "";
+  const teamSlug = (formData.get("team_slug") as string) ?? "";
+  const returnStepLink = formData.get("return_step") === "link";
+  const result = await runGuardianInviteForUser(user.id, code, teamSlug);
+  if (result.ok) revalidatePath("/account");
+  redirectAccountGuardianResult(result, returnStepLink);
+}
+
+export async function ensureCalendarFeedToken() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
   const supabase = await createClient();
-  const { data: player } = await supabase.from("players").select("id").eq("invite_code", code).maybeSingle();
-  if (!player) redirect("/account?linkerr=invalid");
-  const { error } = await supabase.from("player_guardians").insert({
-    player_id: player.id,
-    user_id: user.id,
-    status: "pending",
-  });
-  if (error) {
-    if (error.code === "23505") redirect("/account?linkerr=duplicate");
-    redirect(`/account?linkerr=${encodeURIComponent(error.message)}`);
-  }
+  const token = randomUUID();
+  const { error } = await supabase.from("profiles").update({ calendar_feed_token: token }).eq("id", user.id);
+  if (error) redirect(`/account?err=${encodeURIComponent(error.message)}`);
   revalidatePath("/account");
-  redirect("/account?link=ok");
+  redirect("/account?cal=on");
+}
+
+export async function revokeCalendarFeedToken() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ calendar_feed_token: null }).eq("id", user.id);
+  if (error) redirect(`/account?err=${encodeURIComponent(error.message)}`);
+  revalidatePath("/account");
+  redirect("/account?cal=off");
 }

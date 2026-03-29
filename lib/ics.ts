@@ -5,6 +5,8 @@ type Ev = {
   end_at: string;
   location: string;
   notes: string | null;
+  what_to_bring?: string | null;
+  arrival_offset_minutes?: number | null;
 };
 
 function icsEscape(s: string) {
@@ -35,7 +37,13 @@ export function buildTeamCalendarIcs(events: Ev[], calName: string) {
     lines.push(`DTEND:${toUtc(ev.end_at)}`);
     lines.push(`SUMMARY:${icsEscape(ev.title)}`);
     if (ev.location) lines.push(`LOCATION:${icsEscape(ev.location)}`);
-    if (ev.notes) lines.push(`DESCRIPTION:${icsEscape(ev.notes)}`);
+    const descParts: string[] = [];
+    if (ev.notes?.trim()) descParts.push(ev.notes.trim());
+    if (ev.what_to_bring?.trim()) descParts.push(`Bring: ${ev.what_to_bring.trim()}`);
+    if (ev.arrival_offset_minutes != null && ev.arrival_offset_minutes > 0) {
+      descParts.push(`Arrive ~${ev.arrival_offset_minutes} min before start`);
+    }
+    if (descParts.length) lines.push(`DESCRIPTION:${icsEscape(descParts.join("\\n"))}`);
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");

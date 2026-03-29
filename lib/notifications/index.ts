@@ -15,7 +15,7 @@ export type NotifyResult = {
   warning?: string;
 };
 
-export async function notifyGuardiansOfEvent(event: EventRow): Promise<NotifyResult> {
+export async function notifyGuardiansOfEvent(event: EventRow, teamId: string): Promise<NotifyResult> {
   const admin = createServiceClient();
   const resendKey = process.env.RESEND_API_KEY;
   const twilioSid = process.env.TWILIO_ACCOUNT_SID;
@@ -24,12 +24,27 @@ export async function notifyGuardiansOfEvent(event: EventRow): Promise<NotifyRes
   const fromEmail = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
 
   const supabase = await createClient();
-  const [{ data: guardians }, { data: staffRows }] = await Promise.all([
-    supabase.from("player_guardians").select("user_id").eq("status", "approved"),
-    supabase.from("profiles").select("id").in("role", ["staff", "owner"]),
-  ]);
-  const guardianIds = (guardians ?? []).map((g) => g.user_id as string);
-  const staffIds = (staffRows ?? []).map((s) => s.id as string);
+
+  const { data: teamPlayers } = await supabase.from("players").select("id").eq("team_id", teamId);
+  const playerIds = (teamPlayers ?? []).map((p) => (p as { id: string }).id);
+  if (playerIds.length === 0) {
+    return { emailSent: 0, emailFailed: 0, smsSent: 0, smsFailed: 0 };
+  }
+
+  const { data: guardians } = await supabase
+    .from("player_guardians")
+    .select("user_id")
+    .eq("status", "approved")
+    .in("player_id", playerIds);
+
+  const { data: staffRows } = await supabase
+    .from("team_members")
+    .select("user_id")
+    .eq("team_id", teamId)
+    .in("role", ["staff", "owner"]);
+
+  const guardianIds = [...new Set((guardians ?? []).map((g) => (g as { user_id: string }).user_id))];
+  const staffIds = [...new Set((staffRows ?? []).map((s) => (s as { user_id: string }).user_id))];
   const userIds = [...new Set([...guardianIds, ...staffIds])];
 
   if (userIds.length === 0) {
@@ -83,6 +98,7 @@ export async function notifyGuardiansOfEvent(event: EventRow): Promise<NotifyRes
           emailSent += 1;
           await supabase.from("notification_log").insert({
             event_id: event.id,
+            team_id: teamId,
             channel: "email",
             recipient_user_id: pid,
             payload_summary: event.title.slice(0, 200),
@@ -103,6 +119,7 @@ export async function notifyGuardiansOfEvent(event: EventRow): Promise<NotifyRes
         smsSent += 1;
         await supabase.from("notification_log").insert({
           event_id: event.id,
+          team_id: teamId,
           channel: "sms",
           recipient_user_id: pid,
           payload_summary: event.title.slice(0, 200),

@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Props = { signedIn: boolean };
+type TeamOption = { slug: string; team_name: string };
+
+type Props = {
+  signedIn: boolean;
+  showManageNav: boolean;
+  teamBasePath: string;
+  teamSwitcherOptions?: TeamOption[];
+};
 
 function routeActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -16,29 +23,55 @@ const tabBase =
 const tabActive =
   "border border-white/25 border-b-transparent bg-navy-900 text-carolina hover:border-white/25 hover:bg-navy-900 hover:text-carolina";
 
-export function HeaderSiteNav({ signedIn }: Props) {
+export function HeaderSiteNav({ signedIn, showManageNav, teamBasePath, teamSwitcherOptions }: Props) {
   const pathname = usePathname();
   const tabClass = (href: string) => `${tabBase} ${routeActive(pathname, href) ? tabActive : ""}`;
+  const tb = teamBasePath;
 
   return (
-    <nav className="flex w-full min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-b border-white/15 pb-1 md:w-auto md:justify-end">
-      <Link href="/roster" className={tabClass("/roster")}>
+    <nav className="flex w-full min-w-0 flex-wrap items-end justify-start gap-x-3 gap-y-2 border-b border-white/15 pb-1 sm:w-auto sm:flex-1 sm:justify-end">
+      {teamSwitcherOptions && teamSwitcherOptions.length > 1 ? (
+        <label className="flex min-w-0 items-center gap-2 text-xs text-zinc-500">
+          <span className="sr-only">Team</span>
+          <select
+            className="max-w-[10rem] rounded-md border border-white/15 bg-navy-900 px-2 py-1.5 text-sm text-zinc-200"
+            value={tb.replace(/^\/t\//, "")}
+            onChange={(e) => {
+              const next = e.target.value;
+              const pathAfterTeam = pathname.replace(/^\/t\/[^/]+/, "") || "/";
+              window.location.href = `/t/${next}${pathAfterTeam === "/" ? "" : pathAfterTeam}`;
+            }}
+          >
+            {teamSwitcherOptions.map((t) => (
+              <option key={t.slug} value={t.slug}>
+                {t.team_name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {signedIn ? (
+        <Link href={`${tb}/dashboard`} className={tabClass(`${tb}/dashboard`)}>
+          Dashboard
+        </Link>
+      ) : null}
+      <Link href={`${tb}/roster`} className={tabClass(`${tb}/roster`)}>
         Roster
       </Link>
-      <Link href="/schedule" className={tabClass("/schedule")}>
+      <Link href={`${tb}/schedule`} className={tabClass(`${tb}/schedule`)}>
         Schedule
       </Link>
-      <Link href="/watch" className={tabClass("/watch")}>
+      <Link href={`${tb}/watch`} className={tabClass(`${tb}/watch`)}>
         Watch
       </Link>
       <Link href="/contact" className={tabClass("/contact")}>
         Contact
       </Link>
-      <Link href="/stats" className={tabClass("/stats")}>
+      <Link href={`${tb}/stats`} className={tabClass(`${tb}/stats`)}>
         Stats
       </Link>
       {signedIn && (
-        <Link href="/gallery" className={tabClass("/gallery")} title="Photos, videos, and team chat">
+        <Link href={`${tb}/gallery`} className={tabClass(`${tb}/gallery`)} title="Photos, videos, and team chat">
           Team hub
         </Link>
       )}
@@ -47,11 +80,11 @@ export function HeaderSiteNav({ signedIn }: Props) {
           Account
         </Link>
       )}
-      {signedIn && (
-        <Link href="/manage" className={tabClass("/manage")}>
+      {signedIn && showManageNav ? (
+        <Link href={`${tb}/manage`} className={tabClass(`${tb}/manage`)}>
           Manage
         </Link>
-      )}
+      ) : null}
       {signedIn ? (
         <form action="/logout" method="post" className="inline-flex shrink-0 items-end">
           <button type="submit" className="btn-header-ghost">

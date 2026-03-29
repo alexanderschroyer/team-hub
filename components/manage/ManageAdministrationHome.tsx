@@ -4,6 +4,7 @@ import {
   IconBoltGrid,
   IconChart,
   IconCog,
+  IconDiamond,
   IconEvents,
   IconField,
   IconImage,
@@ -47,18 +48,21 @@ function SectionHeader({ icon, children }: { icon: ReactNode; children: ReactNod
 }
 
 export function ManageAdministrationHome({
+  teamBasePath,
   teamName,
   isOwner,
   unlabeledVenueCompletedCount,
   pendingGuardians,
   gamesNeedingAttention,
 }: {
+  teamBasePath: string;
   teamName: string;
   isOwner: boolean;
   unlabeledVenueCompletedCount: number;
   pendingGuardians: number;
   gamesNeedingAttention: number;
 }) {
+  const m = `${teamBasePath}/manage`;
   return (
     <div className="space-y-8">
       <div className={manageHero}>
@@ -66,8 +70,8 @@ export function ManageAdministrationHome({
         <p className="text-xs font-medium uppercase tracking-wider text-carolina">Administration</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-50">{teamName}</h1>
         <p className="mt-2 max-w-xl text-sm text-zinc-400">
-          Coach and staff tools: roster, schedule, games, guardians, and team settings. Families use the Dashboard tab
-          and public pages for schedule and stats.
+          Coach and staff tools: roster, schedule, games, guardians, and team settings. Families use Dashboard in the main
+          menu and public pages for schedule and stats.
         </p>
       </div>
 
@@ -79,7 +83,7 @@ export function ManageAdministrationHome({
             no home/away. Add venue on each game so splits stay accurate.
           </p>
           <Link
-            href="/manage/games"
+            href={`${m}/games`}
             className={`mt-4 inline-flex text-sm font-medium text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}
           >
             Open games
@@ -111,7 +115,7 @@ export function ManageAdministrationHome({
         </div>
         {pendingGuardians > 0 ? (
           <Link
-            href="/manage/guardians"
+            href={`${m}/guardians`}
             className={`mt-4 inline-block text-sm font-medium text-amber-200 underline-offset-2 hover:underline ${focusRing} rounded-sm`}
           >
             Review requests
@@ -122,7 +126,7 @@ export function ManageAdministrationHome({
         {gamesNeedingAttention > 0 ? (
           <p className="mt-4 text-xs text-zinc-400">
             <Link
-              href="/manage/games"
+              href={`${m}/games`}
               className={`text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}
             >
               Open games
@@ -135,44 +139,50 @@ export function ManageAdministrationHome({
       <div className={manageCard}>
         <SectionHeader icon={<IconBoltGrid className="h-4 w-4" />}>Quick actions</SectionHeader>
         <div className="mt-4 grid grid-cols-2 items-start gap-3 sm:grid-cols-3 md:grid-cols-4">
-          <Link href="/manage/players" className={actionTile}>
+          <Link href={`${m}/players`} className={actionTile}>
             <ActionTileIcon>
               <IconUsers className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Players</span>
           </Link>
-          <Link href="/manage/games" className={actionTile}>
+          <Link href={`${m}/field`} className={actionTile}>
+            <ActionTileIcon>
+              <IconDiamond className="h-4 w-4 shrink-0" />
+            </ActionTileIcon>
+            <span>Field</span>
+          </Link>
+          <Link href={`${m}/games`} className={actionTile}>
             <ActionTileIcon>
               <IconField className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Games</span>
           </Link>
-          <Link href="/manage/events" className={actionTile}>
+          <Link href={`${m}/events`} className={actionTile}>
             <ActionTileIcon>
               <IconEvents className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Events</span>
           </Link>
-          <Link href="/stats" className={actionTile}>
+          <Link href={`${teamBasePath}/stats`} className={actionTile}>
             <ActionTileIcon>
               <IconChart className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Team stats</span>
           </Link>
-          <Link href="/gallery" className={actionTile}>
+          <Link href={`${teamBasePath}/gallery`} className={actionTile}>
             <ActionTileIcon>
               <IconImage className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Team hub</span>
           </Link>
-          <Link href="/manage/settings" className={actionTile}>
+          <Link href={`${m}/settings`} className={actionTile}>
             <ActionTileIcon>
               <IconCog className="h-4 w-4 shrink-0" />
             </ActionTileIcon>
             <span>Team settings</span>
           </Link>
           {isOwner ? (
-            <Link href="/manage/staff" className={actionTile}>
+            <Link href={`${m}/staff`} className={actionTile}>
               <ActionTileIcon>
                 <IconShield className="h-4 w-4 shrink-0" />
               </ActionTileIcon>
@@ -184,7 +194,7 @@ export function ManageAdministrationHome({
           <p className="mt-5 border-t border-zinc-700/35 pt-4 text-xs text-zinc-500">
             As owner, you can promote users to staff under{" "}
             <Link
-              href="/manage/staff"
+              href={`${m}/staff`}
               className={`font-medium text-carolina underline-offset-2 hover:underline ${focusRing} rounded-sm`}
             >
               Manage → Staff

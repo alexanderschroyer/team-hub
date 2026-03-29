@@ -3,22 +3,27 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const items: {
+type ManageNavItem = {
   href: string;
   label: string;
   staffOnly?: boolean;
   ownerOnly?: boolean;
   exact?: boolean;
-}[] = [
-  { href: "/manage", label: "Dashboard", exact: true },
-  { href: "/manage/administration", label: "Administration", staffOnly: true, exact: true },
-  { href: "/manage/players", label: "Players", staffOnly: true },
-  { href: "/manage/events", label: "Events", staffOnly: true },
-  { href: "/manage/games", label: "Games", staffOnly: true },
-  { href: "/manage/guardians", label: "Guardians", staffOnly: true },
-  { href: "/manage/staff", label: "Staff", ownerOnly: true },
-  { href: "/manage/settings", label: "Team settings", staffOnly: true },
-];
+};
+
+function itemsForBase(teamBasePath: string): ManageNavItem[] {
+  const m = `${teamBasePath}/manage`;
+  return [
+    { href: `${m}/administration`, label: "Administration", staffOnly: true, exact: true },
+    { href: `${m}/players`, label: "Players", staffOnly: true },
+    { href: `${m}/field`, label: "Field", staffOnly: true },
+    { href: `${m}/events`, label: "Events", staffOnly: true },
+    { href: `${m}/games`, label: "Games", staffOnly: true },
+    { href: `${m}/guardians`, label: "Guardians", staffOnly: true },
+    { href: `${m}/staff`, label: "Staff", ownerOnly: true },
+    { href: `${m}/settings`, label: "Team settings", staffOnly: true },
+  ];
+}
 
 function routeActive(pathname: string, href: string, exact?: boolean) {
   if (exact) return pathname === href || pathname === `${href}/`;
@@ -34,8 +39,17 @@ const tabBase =
 const tabActive =
   "border border-zinc-500/60 border-b-transparent bg-navy-900 text-carolina hover:border-zinc-500/60 hover:bg-navy-900 hover:text-carolina";
 
-export function ManageNavTabs({ isStaff, isOwner }: { isStaff: boolean; isOwner: boolean }) {
+export function ManageNavTabs({
+  teamBasePath,
+  isStaff,
+  isOwner,
+}: {
+  teamBasePath: string;
+  isStaff: boolean;
+  isOwner: boolean;
+}) {
   const pathname = usePathname();
+  const items = itemsForBase(teamBasePath);
   return (
     <nav className={navWrap}>
       {items

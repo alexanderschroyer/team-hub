@@ -19,7 +19,10 @@ type PushSubRow = {
   auth: string;
 };
 
-export async function dispatchChatPushNotifications(row: TeamChatMessage): Promise<{
+export async function dispatchChatPushNotifications(
+  row: TeamChatMessage,
+  teamId: string | null,
+): Promise<{
   ok: boolean;
   skipped?: string;
   sent: number;
@@ -34,14 +37,23 @@ export async function dispatchChatPushNotifications(row: TeamChatMessage): Promi
     return { ok: false, skipped: "no_service_role", sent: 0, failed: 0 };
   }
 
+  if (!teamId) {
+    return { ok: true, skipped: "no_team_id", sent: 0, failed: 0 };
+  }
+
+  const { data: teamPlayers } = await admin.from("players").select("id").eq("team_id", teamId);
+  const playerIds = (teamPlayers ?? []).map((p) => (p as { id: string }).id);
+
   const [{ data: guardians }, { data: staffRows }] = await Promise.all([
-    admin.from("player_guardians").select("user_id").eq("status", "approved"),
-    admin.from("profiles").select("id").in("role", ["staff", "owner"]),
+    playerIds.length
+      ? admin.from("player_guardians").select("user_id").eq("status", "approved").in("player_id", playerIds)
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
+    admin.from("team_members").select("user_id").eq("team_id", teamId).in("role", ["staff", "owner"]),
   ]);
 
   const recipientIds = new Set<string>();
-  for (const g of guardians ?? []) recipientIds.add(g.user_id as string);
-  for (const s of staffRows ?? []) recipientIds.add(s.id as string);
+  for (const g of guardians ?? []) recipientIds.add((g as { user_id: string }).user_id);
+  for (const s of staffRows ?? []) recipientIds.add((s as { user_id: string }).user_id);
   recipientIds.delete(row.author_id);
 
   if (recipientIds.size === 0) {
@@ -59,19 +71,26 @@ export async function dispatchChatPushNotifications(row: TeamChatMessage): Promi
     return { ok: true, sent: 0, failed: 0 };
   }
 
-  const { data: subs } = await admin.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").in("user_id", [...allowed]);
+  const { data: subs } = await admin
+    .from("push_subscriptions")
+    .select("id, user_id, endpoint, p256dh, auth")
+    .in("user_id", [...allowed]);
 
   const list = (subs ?? []) as PushSubRow[];
   if (list.length === 0) {
     return { ok: true, sent: 0, failed: 0 };
   }
 
+  const { data: teamRow } = await admin.from("teams").select("slug").eq("id", teamId).maybeSingle();
+  const slug = (teamRow as { slug: string } | null)?.slug ?? "s-ball";
+  const galleryBase = `/t/${slug}/gallery`;
+
   const title = row.team_media_id ? "New comment" : "Team hub";
   const body = `${row.author_display_name}: ${row.body.slice(0, 120)}${row.body.length > 120 ? "…" : ""}`;
   const url =
     row.team_media_id != null
-      ? `/gallery?media=${encodeURIComponent(row.team_media_id)}`
-      : "/gallery";
+      ? `${galleryBase}?media=${encodeURIComponent(row.team_media_id)}`
+      : galleryBase;
 
   const payload = JSON.stringify({
     title,
@@ -93,7 +112,8 @@ export async function dispatchChatPushNotifications(row: TeamChatMessage): Promi
       sent += 1;
     } catch (e: unknown) {
       failed += 1;
-      const status = typeof e === "object" && e !== null && "statusCode" in e ? (e as { statusCode?: number }).statusCode : undefined;
+      const status =
+        typeof e === "object" && e !== null && "statusCode" in e ? (e as { statusCode?: number }).statusCode : undefined;
       if (status === 404 || status === 410) {
         await admin.from("push_subscriptions").delete().eq("id", sub.id);
       }
